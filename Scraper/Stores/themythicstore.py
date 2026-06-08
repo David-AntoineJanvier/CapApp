@@ -1,5 +1,5 @@
+import random
 import re
-
 import requests
 import time
 import sqlite3
@@ -13,7 +13,7 @@ class TMScraper:
         db_path: str = "cards.db",
         store_name: str = "The Mythic Store",
         max_price: float = 0.75,
-        delay: float = 0.25,
+        delay: float = 1.0,
     ):
         self.store_url = store_url.rstrip("/")
         self.db_path = db_path
@@ -36,7 +36,7 @@ class TMScraper:
         cur = conn.cursor()
 
         cur.execute("""
-        CREATE TABLE IF NOT EXISTS cards (
+        CREATE TABLE IF NOT EXISTS TheMythicStore (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             store TEXT NOT NULL,
             card_name TEXT NOT NULL,
@@ -44,7 +44,6 @@ class TMScraper:
             condition TEXT NOT NULL,
             price REAL NOT NULL,
             available INTEGER NOT NULL,
-            product_url TEXT,
             updated_at TEXT,
             UNIQUE(store, card_name, set_name, condition)
         )
@@ -101,7 +100,7 @@ class TMScraper:
                 break
 
             page += 1
-            time.sleep(self.delay)
+            time.sleep(self.delay + random.uniform(0.1, 0.6))
 
         return products
 
@@ -121,8 +120,6 @@ class TMScraper:
 
             raw_title = product.get("title", "")
             card_name, set_name = self._extract_name_and_set(raw_title)
-
-            product_url = f"{self.store_url}/products/{product.get('handle','')}"
 
             variants = product.get("variants", [])
 
@@ -144,17 +141,16 @@ class TMScraper:
                 available = 1 if variant.get("available") else 0
 
                 cur.execute("""
-                INSERT OR REPLACE INTO cards (
+                INSERT OR REPLACE INTO TheMythicStore (
                     store,
                     card_name,
                     set_name,
                     condition,
                     price,
                     available,
-                    product_url,
                     updated_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """, (
                     self.store_name,
                     card_name,
@@ -162,7 +158,6 @@ class TMScraper:
                     condition,
                     price,
                     available,
-                    product_url,
                     now
                 ))
 
